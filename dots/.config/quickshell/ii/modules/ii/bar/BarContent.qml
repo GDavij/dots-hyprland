@@ -111,15 +111,17 @@ Item { // Bar content region
         BarGroup {
             id: leftCenterGroup
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.centerSideModuleWidth
+            // Five indicators, plus the music where there is room
+            implicitWidth: root.useShortenedForm === 0 ? 500 : barResources.implicitWidth + padding * 2
 
             Resources {
+                id: barResources
                 alwaysShowAllResources: root.useShortenedForm === 2
                 Layout.fillWidth: root.useShortenedForm === 2
             }
 
             Media {
-                visible: root.useShortenedForm < 2
+                visible: root.useShortenedForm === 0
                 Layout.fillWidth: true
             }
         }
@@ -157,7 +159,7 @@ Item { // Bar content region
         MouseArea {
             id: rightCenterGroup
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: root.centerSideModuleWidth
+            implicitWidth: root.useShortenedForm === 0 ? 500 : 190
             implicitHeight: rightCenterGroupContent.implicitHeight
 
             onPressed: {
@@ -284,6 +286,19 @@ Item { // Bar content region
                             color: rightSidebarButton.colText
                         }
                     }
+                    Revealer { // Caps Lock, only while it is on
+                        reveal: CapsLock.active
+                        Layout.fillHeight: true
+                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
+                        Behavior on Layout.rightMargin {
+                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                        }
+                        MaterialSymbol {
+                            text: "keyboard_capslock_badge"
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: rightSidebarButton.colText
+                        }
+                    }
                     HyprlandXkbIndicator {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.rightMargin: indicatorsRowLayout.realSpacing
@@ -332,7 +347,7 @@ Item { // Bar content region
             // Weather
             Loader {
                 Layout.leftMargin: 4
-                active: Config.options.bar.weather.enable
+                active: Config.options.bar.weather.enable && root.useShortenedForm === 0 // no room on the narrow monitor
 
                 sourceComponent: BarGroup {
                     WeatherBar {}

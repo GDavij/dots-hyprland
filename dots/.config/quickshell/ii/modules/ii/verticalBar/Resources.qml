@@ -10,6 +10,7 @@ MouseArea {
     implicitHeight: columnLayout.implicitHeight
     implicitWidth: columnLayout.implicitWidth
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
+    onClicked: popup.pinned = !popup.pinned
 
     ColumnLayout {
         id: columnLayout
@@ -18,7 +19,7 @@ MouseArea {
 
         Resource {
             Layout.alignment: Qt.AlignHCenter
-            iconName: "memory"
+            iconName: "memory_alt"
             percentage: ResourceUsage.memoryUsedPercentage
             warningThreshold: Config.options.bar.resources.memoryWarningThreshold
         }
@@ -32,14 +33,23 @@ MouseArea {
 
         Resource {
             Layout.alignment: Qt.AlignHCenter
-            iconName: "planner_review"
+            iconName: "memory"
             percentage: ResourceUsage.cpuUsage
+            warningThreshold: Config.options.bar.resources.cpuWarningThreshold
+        }
+
+        Resource {
+            Layout.alignment: Qt.AlignHCenter
+            iconName: "developer_board"
+            percentage: ResourceUsage.gpuUsage
+            visible: ResourceUsage.gpuAvailable
             warningThreshold: Config.options.bar.resources.cpuWarningThreshold
         }
 
     }
 
     Bar.ResourcesPopup {
+        id: popup
         hoverTarget: root
     }
 }
