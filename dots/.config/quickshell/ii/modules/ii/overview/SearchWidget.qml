@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Qt.labs.synchronizer
 import Qt5Compat.GraphicalEffects
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 
@@ -21,6 +22,8 @@ Item { // Wrapper
 
     property string searchingText: LauncherSearch.query
     property bool showResults: searchingText != ""
+    property bool embedded: false // Inside the app drawer: no card of its own
+    property alias acceptAction: searchBar.acceptAction
     implicitWidth: searchWidgetContent.implicitWidth + Appearance.sizes.elevationMargin * 2
     implicitHeight: searchWidgetContent.implicitHeight + searchBar.verticalPadding * 2 + Appearance.sizes.elevationMargin * 2
 
@@ -99,6 +102,7 @@ Item { // Wrapper
 
     StyledRectangularShadow {
         target: searchWidgetContent
+        visible: !root.embedded
     }
     Rectangle { // Background
         id: searchWidgetContent
@@ -111,7 +115,7 @@ Item { // Wrapper
         implicitWidth: columnLayout.implicitWidth
         implicitHeight: columnLayout.implicitHeight
         radius: searchBar.height / 2 + searchBar.verticalPadding
-        color: Appearance.colors.colBackgroundSurfaceContainer
+        color: root.embedded ? "transparent" : Appearance.colors.colBackgroundSurfaceContainer
 
         Behavior on implicitHeight {
             id: searchHeightBehavior
@@ -169,6 +173,7 @@ Item { // Wrapper
                 spacing: 2
                 KeyNavigation.up: searchBar
                 highlightMoveDuration: 100
+                ScrollBar.vertical: StyledScrollBar {}
 
                 onFocusChanged: {
                     if (focus)

@@ -14,6 +14,7 @@ RowLayout {
     property bool animateWidth: false
     property alias searchInput: searchInput
     property string searchingText
+    property var acceptAction: null // Set by the app drawer: Enter opens the first filtered app
 
     function forceFocus() {
         searchInput.forceActiveFocus();
@@ -81,6 +82,10 @@ RowLayout {
         onTextChanged: LauncherSearch.query = text
 
         onAccepted: {
+            if (root.acceptAction) {
+                root.acceptAction();
+                return;
+            }
             if (appResults.count > 0) {
                 // Get the first visible delegate and trigger its click
                 let firstItem = appResults.itemAtIndex(0);

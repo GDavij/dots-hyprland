@@ -58,7 +58,13 @@ Singleton {
         entry: a
     }))
 
+    // Every visible app, A to Z (used by the "all apps" launcher)
+    readonly property var sortedList: Array.from(list).sort((a, b) => a.name.localeCompare(b.name))
+
     function fuzzyQuery(search: string): var { // Idk why list<DesktopEntry> doesn't work
+        if (search.trim() === "")
+            return sortedList;
+
         if (root.sloppySearch) {
             const results = list.map(obj => ({
                 entry: obj,

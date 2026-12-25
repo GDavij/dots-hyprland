@@ -172,3 +172,7 @@ hl.layer_rule({ match = { namespace = "quickshell:wTaskView" }, no_anim = true})
 
 -- Launchers need to be FAST
 hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, no_anim = true})
+
+-- The app drawer and the icon that flies to the dock animate themselves
+hl.layer_rule({ match = { namespace = "quickshell:overview" }, no_anim = true})
+hl.layer_rule({ match = { namespace = "quickshell:dockFlight" }, no_anim = true})
