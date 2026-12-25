@@ -14,7 +14,7 @@ import Quickshell.Hyprland
 
 Scope { // Scope
     id: root
-    property bool pinned: Config.options?.dock.pinnedOnStartup ?? false
+    property bool pinned: Config.options?.dock.pinnedOnStartup ?? false // The pin button saves this
 
     Variants {
         // For each monitor
@@ -27,7 +27,48 @@ Scope { // Scope
             screen: modelData
             visible: !GlobalStates.screenLocked
 
-            property bool reveal: root.pinned || (Config.options?.dock.hoverToReveal && dockMouseArea.containsMouse) || dockApps.requestDockShow || (!ToplevelManager.activeToplevel?.activated)
+            readonly property bool drawerOpen: GlobalStates.overviewOpen && Hyprland.focusedMonitor?.name === modelData.name
+            readonly property bool wanted: root.pinned || dockApps.dragging || TaskbarApps.launching.length > 0 || (Config.options?.dock.hoverToReveal && dockMouseArea.containsMouse) || dockApps.requestDockShow || drawerOpen || emptyDesktop
+
+            // Closing an app leaves no active window for a moment; only a lasting gap shows the dock
+            readonly property bool noActiveWindow: !ToplevelManager.activeToplevel?.activated
+            property bool emptyDesktop: false
+            onNoActiveWindowChanged: updateEmpty()
+            function updateEmpty() {
+                if (noActiveWindow) {
+                    emptyTimer.restart();
+                } else {
+                    emptyTimer.stop();
+                    emptyDesktop = false;
+                }
+            }
+            Timer {
+                id: emptyTimer
+                interval: 500
+                onTriggered: dockRoot.emptyDesktop = true
+            }
+
+            // When unpinned, the dock waits a moment before it slides away
+            property bool reveal: false
+            onWantedChanged: updateReveal()
+            function updateReveal() {
+                if (wanted) {
+                    lingerTimer.stop();
+                    reveal = true;
+                } else {
+                    lingerTimer.restart();
+                }
+            }
+            Timer {
+                id: lingerTimer
+                interval: 250
+                onTriggered: dockRoot.reveal = false
+            }
+
+            DockFlight {
+                screen: dockRoot.modelData
+                dockApps: dockApps
+            }
 
             anchors {
                 bottom: true
@@ -40,6 +81,12 @@ Scope { // Scope
             implicitWidth: dockBackground.implicitWidth
             WlrLayershell.namespace: "quickshell:dock"
             color: "transparent"
+            Component.onCompleted: {
+                updateEmpty();
+                updateReveal();
+                GlobalFocusGrab.addPersistent(dockRoot); // A click here must not count as a click outside the drawer
+            }
+            Component.onDestruction: GlobalFocusGrab.removePersistent(dockRoot)
 
             implicitHeight: (Config.options?.dock.height ?? 70) + Appearance.sizes.elevationMargin + Appearance.sizes.hyprlandGapsOut
 
@@ -59,7 +106,7 @@ Scope { // Scope
                 hoverEnabled: true
 
                 Behavior on anchors.topMargin {
-                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    NumberAnimation { duration: 240; easing.type: Easing.InOutCubic }
                 }
 
                 Item {
@@ -90,7 +137,7 @@ Scope { // Scope
                             color: Appearance.colors.colLayer0
                             border.width: 1
                             border.color: Appearance.colors.colLayer0Border
-                            radius: Appearance.rounding.large
+                            radius: Appearance.rounding.windowRounding
                         }
 
                         RowLayout {
@@ -101,22 +148,21 @@ Scope { // Scope
                             spacing: 3
                             property real padding: 5
 
-                            VerticalButtonGroup {
-                                Layout.topMargin: Appearance.sizes.hyprlandGapsOut // why does this work
-                                GroupButton {
-                                    // Pin button
-                                    baseWidth: 35
-                                    baseHeight: 35
-                                    clickedWidth: baseWidth
-                                    clickedHeight: baseHeight + 20
-                                    buttonRadius: Appearance.rounding.normal
-                                    toggled: root.pinned
-                                    onClicked: root.pinned = !root.pinned
-                                    contentItem: MaterialSymbol {
-                                        text: "keep"
-                                        horizontalAlignment: Text.AlignHCenter
-                                        iconSize: Appearance.font.pixelSize.larger
-                                        color: root.pinned ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer0
+                            DockButton { // Pin: keeps the dock on screen, or lets it hide
+                                Layout.fillHeight: true
+                                onClicked: Config.options.dock.pinnedOnStartup = !root.pinned
+                                topInset: Appearance.sizes.hyprlandGapsOut + dockRow.padding
+                                bottomInset: Appearance.sizes.hyprlandGapsOut + dockRow.padding
+                                contentItem: MaterialSymbol {
+                                    anchors.fill: parent
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: parent.width / 2.4
+                                    text: "keep"
+                                    fill: root.pinned ? 1 : 0
+                                    rotation: root.pinned ? 0 : 45
+                                    color: root.pinned ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer0
+                                    Behavior on rotation {
+                                        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
                                     }
                                 }
                             }
@@ -135,7 +181,11 @@ Scope { // Scope
                                     anchors.fill: parent
                                     horizontalAlignment: Text.AlignHCenter
                                     font.pixelSize: parent.width / 2
-                                    text: "apps"
+                                    text: dockRoot.drawerOpen ? "keyboard_arrow_down" : "apps"
+                                    scale: parent.hovered ? 1.15 : 1
+                                    Behavior on scale {
+                                        animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
+                                    }
                                     color: Appearance.colors.colOnLayer0
                                 }
                             }
