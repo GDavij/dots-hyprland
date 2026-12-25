@@ -11,14 +11,15 @@ Item {
     property bool shown: true
     clip: true
     visible: width > 0 && height > 0
-    implicitWidth: resourceRowLayout.x < 0 ? 0 : resourceRowLayout.implicitWidth
+    implicitWidth: shown ? resourceRowLayout.implicitWidth : 0
     implicitHeight: Appearance.sizes.barHeight
+    Layout.preferredWidth: implicitWidth // without it, layouts keep the old width of a hidden item
     property bool warning: percentage * 100 >= warningThreshold
 
     RowLayout {
         id: resourceRowLayout
         spacing: 2
-        x: shown ? 0 : -resourceRowLayout.width
+        x: shown ? 0 : -resourceRowLayout.implicitWidth
         anchors {
             verticalCenter: parent.verticalCenter
         }
@@ -56,7 +57,7 @@ Item {
 
             TextMetrics {
                 id: fullPercentageTextMetrics
-                text: "100"
+                text: "100%"
                 font.pixelSize: Appearance.font.pixelSize.small
             }
 
@@ -65,7 +66,7 @@ Item {
                 anchors.centerIn: parent
                 color: Appearance.colors.colOnLayer1
                 font.pixelSize: Appearance.font.pixelSize.small
-                text: `${Math.round(percentage * 100).toString()}`
+                text: `${Math.round(percentage * 100)}%`
             }
         }
 

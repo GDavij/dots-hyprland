@@ -6,89 +6,141 @@ import QtQuick.Layouts
 
 StyledPopup {
     id: root
+    // Click the bar indicators to keep the popup open and hover the graphs
+    property bool pinned: false
+    active: (hoverTarget?.containsMouse ?? false) || pinned
 
-    // Helper function to format KB to GB
-    function formatKB(kb) {
-        return (kb / (1024 * 1024)).toFixed(1) + " GB";
+    function gb(kb) {
+        return (kb / (1024 * 1024)).toFixed(1);
     }
 
-    Row {
+    GridLayout {
         anchors.centerIn: parent
-        spacing: 12
+        columns: 2
+        rowSpacing: 8
+        columnSpacing: 8
 
-        Column {
-            anchors.top: parent.top
-            spacing: 8
+        MetricCard {
+            Layout.fillHeight: true
+            icon: "memory"
+            title: "CPU"
+            subtitle: `${ResourceUsage.cpuTemperature}°C`
+            value: ResourceUsage.cpuUsage
+            history: ResourceUsage.cpuUsageHistory
+            rows: [
+                [Translation.tr("Model"), ResourceUsage.cpuModel],
+                [Translation.tr("Fastest core"), `${(ResourceUsage.cpuMaxMHz / 1000).toFixed(2)} GHz`],
+                [Translation.tr("Average"), `${(ResourceUsage.cpuAverageMHz / 1000).toFixed(2)} GHz`],
+                [Translation.tr("Load (1, 5, 15 min)"), ResourceUsage.loadAverage]
+            ]
 
-            StyledPopupHeaderRow {
-                icon: "memory"
-                label: "RAM"
-            }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "clock_loader_60"
-                    label: Translation.tr("Used:")
-                    value: root.formatKB(ResourceUsage.memoryUsed)
-                }
-                StyledPopupValueRow {
-                    icon: "check_circle"
-                    label: Translation.tr("Free:")
-                    value: root.formatKB(ResourceUsage.memoryFree)
-                }
-                StyledPopupValueRow {
-                    icon: "empty_dashboard"
-                    label: Translation.tr("Total:")
-                    value: root.formatKB(ResourceUsage.memoryTotal)
-                }
-            }
-        }
-
-        Column {
-            visible: ResourceUsage.swapTotal > 0
-            anchors.top: parent.top
-            spacing: 8
-
-            StyledPopupHeaderRow {
-                icon: "swap_horiz"
-                label: "Swap"
-            }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "clock_loader_60"
-                    label: Translation.tr("Used:")
-                    value: root.formatKB(ResourceUsage.swapUsed)
-                }
-                StyledPopupValueRow {
-                    icon: "check_circle"
-                    label: Translation.tr("Free:")
-                    value: root.formatKB(ResourceUsage.swapFree)
-                }
-                StyledPopupValueRow {
-                    icon: "empty_dashboard"
-                    label: Translation.tr("Total:")
-                    value: root.formatKB(ResourceUsage.swapTotal)
+            RowLayout { // One bar per thread
+                Layout.fillWidth: true
+                spacing: 3
+                Repeater {
+                    model: ResourceUsage.cpuCoreUsage.length
+                    Rectangle {
+                        id: core
+                        required property int index
+                        readonly property real load: ResourceUsage.cpuCoreUsage[index] ?? 0
+                        Layout.fillWidth: true
+                        implicitHeight: 24
+                        radius: 2
+                        color: Appearance.colors.colSecondaryContainer
+                        Rectangle {
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                bottom: parent.bottom
+                            }
+                            height: parent.height * core.load
+                            radius: 2
+                            color: core.load >= 0.9 ? Appearance.colors.colError : Appearance.colors.colPrimary
+                        }
+                    }
                 }
             }
         }
 
-        Column {
-            anchors.top: parent.top
-            spacing: 8
+        MetricCard {
+            Layout.fillHeight: true
+            visible: ResourceUsage.gpuAvailable
+            icon: "developer_board"
+            title: "GPU"
+            subtitle: `${ResourceUsage.gpuTemperature}°C`
+            value: ResourceUsage.gpuUsage
+            history: ResourceUsage.gpuUsageHistory
+            rows: [
+                [Translation.tr("Model"), ResourceUsage.gpuName.replace("NVIDIA GeForce ", "")],
+                [Translation.tr("Clock"), `${ResourceUsage.gpuClockMHz} MHz`],
+                [Translation.tr("Memory clock"), `${ResourceUsage.gpuMemoryClockMHz} MHz`],
+                [Translation.tr("Power"), `${Math.round(ResourceUsage.gpuPower)} / ${Math.round(ResourceUsage.gpuPowerLimit)} W`],
+                [Translation.tr("Fan"), `${ResourceUsage.gpuFan}%`]
+            ]
+        }
 
-            StyledPopupHeaderRow {
-                icon: "planner_review"
-                label: "CPU"
-            }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "bolt"
-                    label: Translation.tr("Load:")
-                    value: `${Math.round(ResourceUsage.cpuUsage * 100)}%`
+        MetricCard {
+            Layout.fillHeight: true
+            icon: "memory_alt"
+            title: "RAM"
+            value: ResourceUsage.memoryUsedPercentage
+            history: ResourceUsage.memoryUsageHistory
+            rows: [
+                [Translation.tr("Used / total"), `${root.gb(ResourceUsage.memoryUsed)} / ${root.gb(ResourceUsage.memoryTotal)} GB`],
+                [Translation.tr("Usable"), `${root.gb(ResourceUsage.memoryFree)} GB`],
+                [Translation.tr("Clock"), ResourceUsage.memoryClock],
+                [Translation.tr("Speed"), ResourceUsage.memorySpeed],
+                [Translation.tr("Model"), ResourceUsage.memoryModel]
+            ]
+            footer: [
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "Swap"
+                        font.weight: Font.DemiBold
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        text: `${Math.round(ResourceUsage.swapUsedPercentage * 100)}%`
+                        font.pixelSize: Appearance.font.pixelSize.normal
+                        color: Appearance.colors.colTertiary
+                    }
+                },
+                MetricGraph {
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    values: ResourceUsage.swapUsageHistory
+                    accent: Appearance.colors.colTertiary
+                },
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Translation.tr("Used / total")
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                    }
+                    StyledText {
+                        text: `${root.gb(ResourceUsage.swapUsed)} / ${root.gb(ResourceUsage.swapTotal)} GB`
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colOnLayer1
+                    }
                 }
-            }
+            ]
+        }
+
+        MetricCard {
+            Layout.fillHeight: true
+            visible: ResourceUsage.gpuAvailable
+            icon: "sd_card"
+            title: "VRAM"
+            value: ResourceUsage.gpuMemoryUsedPercentage
+            history: ResourceUsage.gpuMemoryUsageHistory
+            rows: [
+                [Translation.tr("Used / total"), `${(ResourceUsage.gpuMemoryUsedMiB / 1024).toFixed(1)} / ${(ResourceUsage.gpuMemoryTotalMiB / 1024).toFixed(1)} GB`],
+                [Translation.tr("Free"), `${((ResourceUsage.gpuMemoryTotalMiB - ResourceUsage.gpuMemoryUsedMiB) / 1024).toFixed(1)} GB`]
+            ]
         }
     }
 }

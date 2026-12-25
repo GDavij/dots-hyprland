@@ -14,6 +14,7 @@ import Quickshell.Hyprland
 Item {
     id: root
     required property var screen
+    property bool embedded: false // Inside the app drawer: no card of its own
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
     readonly property var toplevels: ToplevelManager.toplevels
     // Clamp to avoid lock-screen temp workspace (2147483647 - N) leaking into UI
@@ -70,6 +71,7 @@ Item {
 
     StyledRectangularShadow {
         target: overviewBackground
+        visible: !root.embedded
     }
     Rectangle { // Background
         id: overviewBackground
@@ -80,7 +82,7 @@ Item {
         implicitWidth: workspaceColumnLayout.implicitWidth + padding * 2
         implicitHeight: workspaceColumnLayout.implicitHeight + padding * 2
         radius: root.largeWorkspaceRadius + padding
-        color: Appearance.colors.colBackgroundSurfaceContainer
+        color: root.embedded ? "transparent" : Appearance.colors.colBackgroundSurfaceContainer
 
         Column { // Workspaces
             id: workspaceColumnLayout

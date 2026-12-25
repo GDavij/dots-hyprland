@@ -339,6 +339,9 @@ Singleton {
 
         //////////////// Apps //////////////////
         result = result.concat(appResultObjects);
+        // App prefix: only apps, so the list can be browsed
+        if (root.query.startsWith(Config.options.search.prefix.app))
+            return result;
 
         ////////// Launcher actions ////////////
         result = result.concat(launcherActionObjects);

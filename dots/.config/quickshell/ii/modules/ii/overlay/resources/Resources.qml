@@ -13,17 +13,17 @@ import qs.modules.ii.overlay
 
 StyledOverlayWidget {
     id: root
-    minimumWidth: 300
+    minimumWidth: 420
     minimumHeight: 200
     property list<var> resources: [
         {
-            "icon": "planner_review",
+            "icon": "memory",
             "name": Translation.tr("CPU"),
             "history": ResourceUsage.cpuUsageHistory,
             "maxAvailableString": ResourceUsage.maxAvailableCpuString
         },
         {
-            "icon": "memory",
+            "icon": "memory_alt",
             "name": Translation.tr("RAM"),
             "history": ResourceUsage.memoryUsageHistory,
             "maxAvailableString": ResourceUsage.maxAvailableMemoryString
@@ -33,6 +33,18 @@ StyledOverlayWidget {
             "name": Translation.tr("Swap"),
             "history": ResourceUsage.swapUsageHistory,
             "maxAvailableString": ResourceUsage.maxAvailableSwapString
+        },
+        {
+            "icon": "developer_board",
+            "name": "GPU",
+            "history": ResourceUsage.gpuUsageHistory,
+            "maxAvailableString": `${ResourceUsage.gpuMaxClockMHz} MHz`
+        },
+        {
+            "icon": "sd_card",
+            "name": "VRAM",
+            "history": ResourceUsage.gpuMemoryUsageHistory,
+            "maxAvailableString": `${(ResourceUsage.gpuMemoryTotalMiB / 1024).toFixed(1)} GB`
         },
     ]
 

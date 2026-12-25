@@ -18,6 +18,7 @@ LazyLoader {
     component: PanelWindow {
         id: popupWindow
         color: "transparent"
+        screen: root.hoverTarget?.QsWindow.window?.screen ?? Quickshell.screens[0] // same monitor as its bar
 
         anchors.left: !Config.options.bar.vertical || (Config.options.bar.vertical && !Config.options.bar.bottom)
         anchors.right: Config.options.bar.vertical && Config.options.bar.bottom
